@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banner Craft V8.7 - 便捷交互版</title>
+    
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    
+    <style>
+        :root {
+            --bg-app: #F5F5F7;
+            --bg-panel: #FFFFFF;
+            --accent-color: #0071E3;
+            --local-color: #AF52DE;
+            --text-dark: #1D1D1F;
+            --text-gray: #86868B;
+            --border-color: #E5E5EA;
+            --radius-m: 12px;
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+            background-color: var(--bg-app); margin: 0; padding: 0;
+            color: var(--text-dark); height: 100vh; display: flex; overflow: hidden;
+        }
+
+        /* === 左侧：控制台 === */
+        .sidebar {
+            width: 460px; background: var(--bg-panel); 
+            display: flex; flex-direction: column;
+            border-right: 1px solid var(--border-color); 
+            z-index: 10; 
+            box-shadow: 4px 0 24px rgba(0,0,0,0.02);
+            height: 100%;
+        }
+
+        .sidebar-header {
+            padding: 24px 24px 16px 24px; /* 底部padding稍增以容纳提示 */
+            background: rgba(255,255,255,0.95);
+            border-bottom: 1px solid transparent;
+            flex-shrink: 0;
+        }
+        
+        .app-title { font-size: 20px; font-weight: 800; margin: 0; letter-spacing: -0.5px; line-height: 1.2; }
+        .status-badge {
+            font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px;
+            display: inline-block; background: #E8F5E9; color: #1B5E20; margin-left: 8px; vertical-align: middle;
+        }
+        /* V8.7 新增提示文案 */
+        .app-hint {
+            font-size: 12px; color: var(--text-gray); margin-top: 8px; font-weight: 500;
+            background: #F2F2F7; padding: 8px 12px; border-radius: 8px; display: inline-block; width: 100%;
+        }
+
+        .sidebar-content {
+            flex: 1; overflow-y: auto; padding: 20px 24px;
+            display: flex; flex-direction: column; gap: 32px;
+        }
+
+        .sidebar-footer {
+            padding: 20px 24px; background: #fff;
+            border-top: 1px solid var(--border-color); flex-shrink: 0; z-index: 20;
+        }
+
+        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .section-title { font-size: 13px; font-weight: 700; color: var(--text-gray); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .control-card {
+            background: #fff; border: 1px solid var(--border-color);
+            border-radius: var(--radius-m); padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        .upload-zone {
+            background: #FAFAFA; border: 1px dashed #D2D2D7; border-radius: var(--radius-m);
+            padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s;
+            position: relative;
+        }
+        .upload-zone:hover { background: #F0F8FF; border-color: var(--accent-color); }
+        .upload-zone input { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor: pointer; }
+        .upload-icon { font-size: 24px; margin-bottom: 4px; display: block; }
+        .upload-hint { font-size: 12px; color: var(--text-gray); font-weight: 500; }
+
+        .slider-group { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color); }
+        .slider-row { display: flex; align-items: center; gap: 12px; }
+        .slider-label { font-size: 12px; font-weight: 600; width: 45px; color: var(--text-gray); }
+        .slider-val { font-size: 12px; font-weight: 600; width: 32px; text-align: right; color: var(--text-dark); font-variant-numeric: tabular-nums; }
+        
+        input[type=range] { -webkit-appearance: none; flex: 1; height: 4px; background: #E5E5EA; border-radius: 2px; outline: none; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+            background: #fff; border: 0.5px solid rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+
+        .transform-area { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color); }
+        .edit-status-bar {
+            background: #F2F2F7; border-radius: 8px; padding: 8px 12px;
+            font-size: 12px; font-weight: 600; color: var(--text-gray);
+            margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .edit-status-bar.local { background: #F3E5F5; color: var(--local-color); }
+        
+        .controls-grid { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+        
+        .d-pad {
+            display: grid; grid-template-columns: repeat(3, 32px); grid-template-rows: repeat(3, 28px);
+            gap: 4px; background: #F2F2F7; padding: 4px; border-radius: 10px; width: fit-content;
+        }
+        .d-btn {
+            background: #fff; border: none; border-radius: 4px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: background 0.1s;
+        }
+        .d-btn:hover { background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .d-btn:active { background: #E5E5EA; box-shadow: none; }
+
+        .flip-btn {
+            height: 100%; background: #fff; border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 0 16px; font-size: 13px; font-weight: 600;
+            color: var(--text-dark); cursor: pointer; display: flex; align-items: center; gap: 6px;
+        }
+        .flip-btn:hover { background: #F9F9F9; }
+
+        .color-section-label {
+            font-size: 11px; font-weight: 700; color: var(--text-gray); 
+            margin-bottom: 8px; margin-top: 12px; display: block;
+        }
+        .color-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        .color-dot {
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+            border: 3px solid #fff; box-shadow: 0 0 0 1px var(--border-color);
+            transition: all 0.2s; position: relative;
+        }
+        .color-dot:hover { transform: translateY(-2px); }
+        .color-dot.active { box-shadow: 0 0 0 2px var(--text-dark), 0 4px 12px rgba(0,0,0,0.1); transform: scale(1.1); z-index: 2; }
+
+        .input-item { margin-bottom: 12px; }
+        .input-item label { display: block; font-size: 11px; font-weight: 700; color: var(--text-gray); margin-bottom: 6px; text-transform: uppercase; }
+        .styled-input {
+            width: 100%; padding: 12px; font-size: 14px; border-radius: 10px;
+            border: 1px solid var(--border-color); background: #fff; color: var(--text-dark);
+            transition: all 0.2s; font-family: inherit; font-weight: 500;
+        }
+        .styled-input:focus { border-color: var(--accent-color); box-shadow: 0 0 0 3px rgba(0,113,227,0.1); }
+
+        .local-mode-banner {
+            background: #F3E5F5; border: 1px solid var(--local-color); padding: 16px; border-radius: 12px;
+            margin-bottom: 24px; animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .local-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .local-badge { font-size: 12px; font-weight: 700; color: var(--local-color); display: flex; align-items: center; gap: 6px; }
+        .btn-reset-local {
+            font-size: 11px; font-weight: 600; color: var(--local-color); background: #fff;
+            border: 1px solid rgba(175, 82, 222, 0.2); padding: 4px 10px; border-radius: 100px; cursor: pointer;
+        }
+        .btn-reset-local:hover { background: var(--local-color); color: #fff; }
+
+        .btn-exit-local {
+            width: 100%; padding: 12px; background: var(--text-dark); color: #fff;
+            border: none; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+            margin-bottom: 20px; transition: opacity 0.2s;
+        }
+        .btn-exit-local:hover { opacity: 0.9; }
+
+        .btn-primary {
+            width: 100%; padding: 16px; background: var(--accent-color); color: #fff;
+            border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* === 右侧预览区 === */
+        .viewport {
+            flex: 1; padding: 60px; overflow-y: auto;
+            display: flex; flex-direction: column; align-items: center; gap: 50px;
+            background-image: radial-gradient(#D1D1D6 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+
+        .canvas-wrapper { position: relative; transition: transform 0.2s; cursor: pointer; }
+        .canvas-wrapper:hover { transform: translateY(-2px); }
+        .canvas-container {
+            border-radius: 12px; overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 10px 15px -3px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05); transition: box-shadow 0.2s;
+            line-height: 0; background: #fff;
+        }
+        .canvas-wrapper.active .canvas-container {
+            box-shadow: 0 0 0 4px var(--local-color), 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        
+        /* V8.7 修改：左侧控制区 */
+        .side-controls {
+            position: absolute; left: -90px; top: 0; bottom: 0;
+            width: 80px; display: flex; flex-direction: column;
+            justify-content: center; align-items: flex-end; gap: 8px;
+            pointer-events: none; /* 允许点击穿透空白处 */
+        }
+        .dim-val { font-size: 15px; font-weight: 700; color: var(--text-dark); display: block; line-height: 1.1; }
+        .dim-unit { font-size: 11px; color: var(--text-gray); font-weight: 500; display: block; margin-bottom: 2px;}
+        
+        /* V8.7 便捷下载按钮 */
+        .btn-quick-dl {
+            pointer-events: auto; /* 允许点击 */
+            width: 36px; height: 36px; border-radius: 50%;
+            background: #fff; border: 1px solid var(--border-color);
+            color: var(--text-dark); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .btn-quick-dl:hover { background: var(--text-dark); color: #fff; border-color: var(--text-dark); transform: scale(1.05); }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h1 class="app-title">Banner Craft <span class="status-badge">V8.7</span></h1>
+            <div class="app-hint">💡 提示：点击右侧 Banner 可单独编辑文案与插图</div>
+        </div>
+
+        <div class="sidebar-content">
+            
+            <div class="control-section">
+                <div class="section-header">
+                    <span class="section-title">1. 插图与画质</span>
+                    <button class="btn-reset-local" style="font-size:10px; padding:2px 8px; border:1px solid #ddd; color:#666;" onclick="resetAllFilters()">重置滤镜</button>
+                </div>
+                
+                <div class="control-card">
+                    <div class="upload-zone">
+                        <input type="file" id="imageInput" accept="image/*">
+                        <span class="upload-icon">📷</span>
+                        <span class="upload-hint">点击上传图片 (JPG/PNG)</span>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-row">
+                            <span class="slider-label">缩放</span>
+                            <input type="range" id="zoomSlider" min="0.5" max="2.0" step="0.05" value="1.0">
+                            <span id="zoomValue" class="slider-val">1.0x</span>
+                        </div>
+                        <div class="slider-row">
+                            <span class="slider-label">亮度</span>
+                            <input type="range" id="brightSlider" min="50" max="150" value="100" oninput="updateGlobalFilters()">
+                            <span id="brightVal" class="slider-val">100</span>
+                        </div>
+                        <div class="slider-row">
+                            <span class="slider-label">色相</span>
+                            <input type="range" id="hueSlider" min="-180" max="180" value="0" oninput="updateGlobalFilters()">
+                            <span id="hueVal" class="slider-val">0</span>
+                        </div>
+                        <div class="slider-row">
+                            <span class="slider-label">饱和度</span>
+                            <input type="range" id="satSlider" min="0" max="200" value="100" oninput="updateGlobalFilters()">
+                            <span id="satVal" class="slider-val">100</span>
+                        </div>
+                    </div>
+
+                    <div class="transform-area">
+                        <div id="editStatusBar" class="edit-status-bar">
+                            <span>● 全局控制模式</span>
+                        </div>
+                        
+                        <div class="controls-grid">
+                            <div class="d-pad">
+                                <div></div><button class="d-btn" onclick="panImage(0, -10)">↑</button><div></div>
+                                <button class="d-btn" onclick="panImage(-10, 0)">←</button><div style="display:flex;justify-content:center;align-items:center;font-size:8px;color:#ccc;">MOVE</div><button class="d-btn" onclick="panImage(10, 0)">→</button>
+                                <div></div><button class="d-btn" onclick="panImage(0, 10)">↓</button><div></div>
+                            </div>
+                            <button class="flip-btn" onclick="toggleFlip()">
+                                <span style="font-size:16px">⇄</span> 左右翻转
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-header"><span class="section-title">2. 皮肤配色</span></div>
+                
+                <span class="color-section-label">Gradient (渐变色)</span>
+                <div class="color-row" id="gradContainer"></div>
+
+                <span class="color-section-label">Solid (纯色 - 左侧色值)</span>
+                <div class="color-row" id="solidContainer"></div>
+            </div>
+
+            <div class="control-section">
+                <div class="section-header"><span class="section-title">3. 文案内容</span></div>
+
+                <div id="localModeUI" style="display:none;">
+                    <button class="btn-exit-local" onclick="switchToGlobal()">⬅ 退出单独编辑 (返回全局)</button>
+                    
+                    <div class="local-mode-banner">
+                        <div class="local-header">
+                            <span class="local-badge">✨ 正在单独编辑: <span id="localTargetName">Name</span></span>
+                            <button class="btn-reset-local" onclick="revertToGlobalConfig()">🔄 恢复跟随全局</button>
+                        </div>
+                        
+                        <div class="input-item">
+                            <label>独立标题</label>
+                            <input type="text" class="styled-input" id="localTitle" placeholder="继承全局...">
+                        </div>
+                        <div class="input-item">
+                            <label>独立副标</label>
+                            <input type="text" class="styled-input" id="localSub" placeholder="继承全局...">
+                        </div>
+                        <div class="input-item">
+                            <label>独立按钮</label>
+                            <input type="text" class="styled-input" id="localBtn" placeholder="继承全局...">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="globalModeUI">
+                    <div class="control-card">
+                        <div class="input-item">
+                            <label>主标题</label>
+                            <input type="text" class="styled-input" id="titleInput" value="我是个最多10字主标题">
+                        </div>
+                        <div class="input-item">
+                            <label>副标题</label>
+                            <input type="text" class="styled-input" id="subInput" value="我是副标">
+                        </div>
+                        <div class="input-item">
+                            <label>按钮文案</label>
+                            <input type="text" class="styled-input" id="btnTextInput" value="我是按钮">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="btn-primary" onclick="downloadAll()">下载所有 Banner </button>
+        </div>
+    </aside>
+
+    <main class="viewport">
+        <div class="canvas-wrapper" onclick="selectCanvas('c670_154')">
+            <div class="side-controls">
+                <span class="dim-val">670</span><span class="dim-unit">x154</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c670_154')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c670_154" width="670" height="154"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c662_140')">
+            <div class="side-controls">
+                <span class="dim-val">662</span><span class="dim-unit">x140</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c662_140')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c662_140" width="662" height="140"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c710_140')">
+            <div class="side-controls">
+                <span class="dim-val">710</span><span class="dim-unit">x140</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_140')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c710_140" width="710" height="140"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c710_140_sub')">
+            <div class="side-controls">
+                <span class="dim-val">710</span><span class="dim-unit">x140S</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_140_sub')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c710_140_sub" width="710" height="140"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c710_186')">
+            <div class="side-controls">
+                <span class="dim-val">710</span><span class="dim-unit">x186</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_186')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c710_186" width="710" height="186"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c710_186_sub')">
+            <div class="side-controls">
+                <span class="dim-val">710</span><span class="dim-unit">x186S</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_186_sub')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c710_186_sub" width="710" height="186"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c580_220')">
+            <div class="side-controls">
+                <span class="dim-val">580</span><span class="dim-unit">x220</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c580_220')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c580_220" width="580" height="220"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c670_280')">
+            <div class="side-controls">
+                <span class="dim-val">670</span><span class="dim-unit">x280</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c670_280')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c670_280" width="670" height="280"></canvas></div>
+        </div>
+
+        <div class="canvas-wrapper" onclick="selectCanvas('c319_319')">
+            <div class="side-controls">
+                <span class="dim-val">319</span><span class="dim-unit">x319</span>
+                <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c319_319')">⬇</button>
+            </div>
+            <div class="canvas-container"><canvas id="c319_319" width="319" height="319"></canvas></div>
+        </div>
+    </main>
+
+<script>
+    const canvasIds = ['c670_154', 'c662_140', 'c710_140', 'c710_140_sub', 'c710_186', 'c710_186_sub', 'c580_220', 'c670_280', 'c319_319'];
+    const defaultTransform = { x: 0, y: 0, scale: 1.0 };
+    
+    const state = {
+        global: {
+            title: document.getElementById('titleInput').value,
+            sub: document.getElementById('subInput').value,
+            btnText: document.getElementById('btnTextInput').value,
+        },
+        bgIndex: 0,
+        image: null,
+        isFlipped: false,
+        activeCanvasId: null,
+        transforms: {},
+        textOverrides: {},
+        filters: { hue: 0, brightness: 100, saturation: 100 }
+    };
+
+    function initStates() {
+        canvasIds.forEach(id => { 
+            state.transforms[id] = { ...defaultTransform };
+            state.textOverrides[id] = { title: null, sub: null, btnText: null };
+        });
+    }
+    initStates();
+
+    const baseThemes = [
+        { stops: ['#e4dfff', '#b1a5f2'], text: '#503bbe', btnColor: '#948df2', subText: '#503bbe' },
+        { stops: ['#f8eec2', '#fae06c'], text: '#962c07', btnColor: '#ff9947', subText: '#962c07' },
+        { stops: ['#d0f3d0', '#8ddc8d'], text: '#34884d', btnColor: '#55bc85', subText: '#34884d' },
+        { stops: ['#ffd3d3', '#ff8383'], text: '#ba0004', btnColor: '#ff6767', subText: '#be123c' },
+        { stops: ['#ffdcce', '#ff9f79'], text: '#7c2d12', btnColor: '#ff8256', subText: '#c2410c' },
+        { stops: ['#cdedff', '#73bdf5'], text: '#0c4a6e', btnColor: '#6698ff', subText: '#0369a1' },
+        { stops: ['#c1eff1', '#7ad8dc'], text: '#134e4a', btnColor: '#16b7c1', subText: '#0f766e' }
+    ];
+
+    const solidThemes = baseThemes.map(t => ({
+        stops: [t.stops[0], t.stops[0]], 
+        text: t.text, 
+        btnColor: t.btnColor, 
+        subText: t.subText
+    }));
+
+    const allThemes = [...baseThemes, ...solidThemes];
+
+    const gradContainer = document.getElementById('gradContainer');
+    const solidContainer = document.getElementById('solidContainer');
+
+    function renderColorDots() {
+        baseThemes.forEach((theme, i) => {
+            const div = document.createElement('div');
+            div.className = `color-dot ${i === 0 ? 'active' : ''}`;
+            div.style.background = `linear-gradient(135deg, ${theme.stops[0]}, ${theme.stops[1]})`;
+            div.onclick = () => selectTheme(i, div);
+            gradContainer.appendChild(div);
+        });
+
+        solidThemes.forEach((theme, i) => {
+            const realIndex = i + baseThemes.length;
+            const div = document.createElement('div');
+            div.className = 'color-dot';
+            div.style.backgroundColor = theme.stops[0];
+            div.onclick = () => selectTheme(realIndex, div);
+            solidContainer.appendChild(div);
+        });
+    }
+
+    function selectTheme(index, element) {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        element.classList.add('active');
+        state.bgIndex = index;
+        renderAll();
+    }
+    
+    renderColorDots();
+
+    ['titleInput', 'subInput', 'btnTextInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+            if(id === 'titleInput') state.global.title = e.target.value;
+            if(id === 'subInput') state.global.sub = e.target.value;
+            if(id === 'btnTextInput') state.global.btnText = e.target.value;
+            renderAll();
+        });
+    });
+
+    ['localTitle', 'localSub', 'localBtn'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+            if (!state.activeCanvasId) return;
+            const target = state.textOverrides[state.activeCanvasId];
+            if(id === 'localTitle') target.title = e.target.value;
+            if(id === 'localSub') target.sub = e.target.value;
+            if(id === 'localBtn') target.btnText = e.target.value;
+            renderCanvas(state.activeCanvasId);
+        });
+    });
+
+    function updateGlobalFilters() {
+        state.filters.hue = document.getElementById('hueSlider').value;
+        state.filters.brightness = document.getElementById('brightSlider').value;
+        state.filters.saturation = document.getElementById('satSlider').value;
+        document.getElementById('hueVal').textContent = state.filters.hue;
+        document.getElementById('brightVal').textContent = state.filters.brightness;
+        document.getElementById('satVal').textContent = state.filters.saturation;
+        renderAll();
+    }
+
+    function resetAllFilters() {
+        document.getElementById('hueSlider').value = 0;
+        document.getElementById('brightSlider').value = 100;
+        document.getElementById('satSlider').value = 100;
+        updateGlobalFilters();
+    }
+
+    document.getElementById('imageInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = () => { 
+                    state.image = img; 
+                    canvasIds.forEach(id => state.transforms[id] = { ...defaultTransform });
+                    updateUI(); 
+                    renderAll(); 
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomValue = document.getElementById('zoomValue');
+    
+    zoomSlider.addEventListener('input', (e) => {
+        const newScale = parseFloat(e.target.value);
+        zoomValue.textContent = newScale.toFixed(1) + 'x';
+        if (state.activeCanvasId) {
+            state.transforms[state.activeCanvasId].scale = newScale;
+            renderCanvas(state.activeCanvasId);
+        } else {
+            canvasIds.forEach(id => { state.transforms[id].scale = newScale; });
+            renderAll();
+        }
+    });
+
+    function panImage(dx, dy) {
+        if (state.activeCanvasId) {
+            state.transforms[state.activeCanvasId].x += dx;
+            state.transforms[state.activeCanvasId].y += dy;
+            renderCanvas(state.activeCanvasId);
+        } else {
+            canvasIds.forEach(id => {
+                state.transforms[id].x += dx;
+                state.transforms[id].y += dy;
+            });
+            renderAll();
+        }
+    }
+
+    function toggleFlip() {
+        state.isFlipped = !state.isFlipped;
+        renderAll();
+    }
+
+    function selectCanvas(id) {
+        state.activeCanvasId = id;
+        updateUI();
+    }
+
+    function switchToGlobal() {
+        state.activeCanvasId = null;
+        updateUI();
+    }
+
+    function resetCurrentTransform() {
+        if (state.activeCanvasId) {
+            state.transforms[state.activeCanvasId] = { ...defaultTransform };
+            renderCanvas(state.activeCanvasId);
+        } else {
+            canvasIds.forEach(id => state.transforms[id] = { ...defaultTransform });
+            renderAll();
+        }
+        updateUI();
+    }
+
+    function revertToGlobalConfig() {
+        if (!state.activeCanvasId) return;
+        const id = state.activeCanvasId;
+        state.textOverrides[id] = { title: null, sub: null, btnText: null };
+        state.transforms[id] = { ...defaultTransform };
+        renderCanvas(id);
+        updateUI();
+    }
+
+    function updateUI() {
+        const globalUI = document.getElementById('globalModeUI');
+        const localUI = document.getElementById('localModeUI');
+        const editStatus = document.getElementById('editStatusBar');
+        const wrappers = document.querySelectorAll('.canvas-wrapper');
+
+        wrappers.forEach(w => w.classList.remove('active'));
+
+        if (state.activeCanvasId) {
+            globalUI.style.display = 'none';
+            localUI.style.display = 'block';
+            
+            const name = state.activeCanvasId.replace('c','').replace('_','x');
+            document.getElementById('localTargetName').textContent = name;
+            editStatus.innerHTML = `<span>● 正在编辑: ${name}</span>`;
+            editStatus.className = "edit-status-bar local";
+
+            const activeWrapper = document.querySelector(`.canvas-wrapper[onclick*="${state.activeCanvasId}"]`);
+            if(activeWrapper) activeWrapper.classList.add('active');
+
+            const ov = state.textOverrides[state.activeCanvasId];
+            document.getElementById('localTitle').value = ov.title !== null ? ov.title : "";
+            document.getElementById('localSub').value = ov.sub !== null ? ov.sub : "";
+            document.getElementById('localBtn').value = ov.btnText !== null ? ov.btnText : "";
+
+            const tr = state.transforms[state.activeCanvasId];
+            zoomSlider.value = tr.scale;
+            zoomValue.textContent = tr.scale.toFixed(1) + 'x';
+
+        } else {
+            globalUI.style.display = 'block';
+            localUI.style.display = 'none';
+            editStatus.innerHTML = `<span>● 全局控制模式</span>`;
+            editStatus.className = "edit-status-bar";
+
+            const tr = state.transforms[canvasIds[0]];
+            zoomSlider.value = tr.scale;
+            zoomValue.textContent = tr.scale.toFixed(1) + 'x';
+        }
+    }
+
+    window.onload = renderAll;
+
+    function renderAll() {
+        canvasIds.forEach(id => renderCanvas(id));
+    }
+
+    const layouts = {
+        'c662_140': {
+            w: 662, h: 140, type: 'banner', customLayout: true,
+            titlePos: { x: 27, y: 24, size: 36 },
+            btnPos: { x: 29, y: 72, w: 138, h: 43, size: 24 }
+        },
+        'c670_154': {
+            w: 670, h: 154, type: 'coupon',
+            titlePos: { x: 175, y: 38, size: 30 }, 
+            subPos: { x: 175, y: 92, size: 22 },
+            btnPos: { w: 136, h: 50, size: 22, text: '点我领取' }
+        },
+        'c710_140': { 
+            w: 710, h: 140, type: 'banner', 
+            titleSize: 36, btnW: 138, btnH: 43, btnFontSize: 24, gap: 12, x: 30 
+        },
+        'c710_140_sub': { 
+            w: 710, h: 140, type: 'text-sub', 
+            titleSize: 36, subSize: 30, gap: 12, x: 30 
+        },
+        'c710_186': { 
+            w: 710, h: 186, type: 'banner', 
+            titleSize: 40, btnW: 148, btnH: 48, btnFontSize: 26, gap: 16, x: 35 
+        },
+        'c710_186_sub': { 
+            w: 710, h: 186, type: 'text-sub', 
+            titleSize: 40, subSize: 30, gap: 16, x: 35 
+        },
+        'c580_220': {
+            w: 580, h: 220, type: 'banner', customLayout: true,
+            subPos: { x: 30, y: 46, size: 22 },
+            titlePos: { x: 28, y: 81, size: 36 },
+            btnPos: { x: 30, y: 140, w: 138, h: 43, size: 24 }
+        },
+        'c670_280': {
+            w: 670, h: 280, type: 'banner', customLayout: true,
+            subPos: { x: 30, y: 76, size: 22 },
+            titlePos: { x: 29, y: 110, size: 40 },
+            btnPos: { x: 30, y: 160, w: 138, h: 43, size: 24 }
+         },
+        'c319_319': { w: 319, h: 319, type: 'box', titleSize: 32, subSize: 18,  gap: 10 }
+    };
+
+    function renderCanvas(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext('2d');
+        const theme = allThemes[state.bgIndex];
+        const cfg = layouts[canvasId];
+        const w = cfg.w;
+        const h = cfg.h;
+        const transform = state.transforms[canvasId];
+        
+        const ov = state.textOverrides[canvasId];
+        const txt = {
+            title: ov.title !== null && ov.title !== "" ? ov.title : state.global.title,
+            sub: ov.sub !== null && ov.sub !== "" ? ov.sub : state.global.sub,
+            btn: ov.btnText !== null && ov.btnText !== "" ? ov.btnText : state.global.btnText
+        };
+
+        const gradient = ctx.createLinearGradient(0, 0, w, h);
+        gradient.addColorStop(0, theme.stops[0]);
+        gradient.addColorStop(1, theme.stops[1]);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, w, h);
+
+        const fontStack = '"PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+
+        if (cfg.type === 'coupon') {
+            ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, w, h);
+            const boxGrad = ctx.createLinearGradient(0, 0, 154, 154);
+            boxGrad.addColorStop(0, theme.stops[0]);
+            boxGrad.addColorStop(1, theme.stops[1]);
+            ctx.fillStyle = boxGrad; ctx.fillRect(0, 0, 154, 154);
+
+            ctx.font = `500 ${cfg.titlePos.size}px ${fontStack}`; ctx.fillStyle = "#ec3944";
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(txt.title, cfg.titlePos.x, cfg.titlePos.y);
+
+            ctx.font = `400 ${cfg.subPos.size}px ${fontStack}`; ctx.fillStyle = "#555555";
+            ctx.fillText(txt.sub, cfg.subPos.x, cfg.subPos.y);
+
+            const btnX = w - cfg.btnPos.w; const btnY = (h - cfg.btnPos.h) / 2;
+            drawButton(ctx, btnX, btnY, cfg.btnPos.w, cfg.btnPos.h, "#ec3944", cfg.btnPos.text, fontStack, cfg.btnPos.size);
+
+            if(state.image) drawImageEditable(ctx, state.image, 0, 0, 154, 154, state.isFlipped, transform);
+            else {
+                ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(20, 20, 114, 114);
+                ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "12px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+                ctx.fillText("插图区域", 77, 77);
+            }
+
+        } else if (cfg.type === 'banner') {
+            if (cfg.customLayout) {
+                if (cfg.subPos) {
+                    ctx.font = `400 ${cfg.subPos.size}px ${fontStack}`; ctx.fillStyle = theme.subText;
+                    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+                    ctx.fillText(txt.sub, cfg.subPos.x, cfg.subPos.y);
+                }
+
+                ctx.font = `500 ${cfg.titlePos.size}px ${fontStack}`; ctx.fillStyle = theme.text;
+                ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+                ctx.fillText(txt.title, cfg.titlePos.x, cfg.titlePos.y);
+
+                drawButton(ctx, cfg.btnPos.x, cfg.btnPos.y, cfg.btnPos.w, cfg.btnPos.h, theme.btnColor, txt.btn, fontStack, cfg.btnPos.size);
+            } else {
+                const contentH = cfg.titleSize + cfg.gap + cfg.btnH;
+                const startY = (h - contentH) / 2;
+                ctx.font = `500 ${cfg.titleSize}px ${fontStack}`; ctx.fillStyle = theme.text;
+                ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+                ctx.fillText(txt.title, cfg.x, startY);
+                drawButton(ctx, cfg.x, startY + cfg.titleSize + cfg.gap, cfg.btnW, cfg.btnH, theme.btnColor, txt.btn, fontStack, cfg.btnFontSize);
+            }
+            
+            // Image Logic
+            let padding = 20; if (canvasId === 'c710_140' || canvasId === 'c662_140') padding = 10;
+            
+            let containerMaxH = h - (padding * 2);
+            let containerW = containerMaxH * (4/3); let containerH = containerMaxH;
+            if (w - containerW - padding < 280) { containerW = w - 280 - padding; containerH = containerW * 0.75; }
+            
+            if (canvasId === 'c670_280' || canvasId === 'c580_220') {
+                containerW *= 0.9; containerH *= 0.9;
+            }
+
+            const containerX = w - containerW - padding; const containerY = (h - containerH) / 2;
+            
+            let xOffset = 0; if (canvasId === 'c670_280' || canvasId === 'c580_220') xOffset = 20;
+
+            if(state.image) drawImageEditable(ctx, state.image, containerX + xOffset, containerY, containerW, containerH, state.isFlipped, transform);
+            else drawPlaceholder(ctx, theme, containerX + xOffset, containerY, containerW, containerH);
+
+        } else if (cfg.type === 'text-sub') {
+            const contentH = cfg.titleSize + cfg.gap + cfg.subSize;
+            const startY = (h - contentH) / 2;
+            ctx.font = `500 ${cfg.titleSize}px ${fontStack}`; ctx.fillStyle = theme.text;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(txt.title, cfg.x, startY);
+            ctx.font = `400 ${cfg.subSize}px ${fontStack}`; ctx.fillStyle = theme.text;
+            ctx.fillText(txt.sub, cfg.x, startY + cfg.titleSize + cfg.gap);
+
+            let padding = 20; if (canvasId.includes('710_140')) padding = 10;
+            const containerMaxH = h - (padding * 2);
+            let containerW = containerMaxH * (4/3); let containerH = containerMaxH;
+            if (w - containerW - padding < 280) { containerW = w - 280 - padding; containerH = containerW * 0.75; }
+            const containerX = w - containerW - padding; const containerY = (h - containerH) / 2;
+
+            if(state.image) drawImageEditable(ctx, state.image, containerX, containerY, containerW, containerH, state.isFlipped, transform);
+            else drawPlaceholder(ctx, theme, containerX, containerY, containerW, containerH);
+
+        } else {
+            const titleY = 35;
+            ctx.font = `500 ${cfg.titleSize}px ${fontStack}`; ctx.fillStyle = theme.text;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillText(txt.title, w/2, titleY);
+            const subY = titleY + cfg.titleSize + 8;
+            ctx.font = `400 ${cfg.subSize}px ${fontStack}`; ctx.fillStyle = theme.subText;
+            ctx.fillText(txt.sub, w/2, subY);
+            const padding = 25; const imgStartY = subY + cfg.subSize + 20;
+            const availableH = h - imgStartY - 20;
+            let containerW = w - (padding * 2); let containerH = containerW * 0.75;
+            if(containerH > availableH) { containerH = availableH; containerW = containerH * (4/3); }
+            const containerX = (w - containerW) / 2; const containerY = imgStartY + (availableH - containerH)/2;
+
+            if(state.image) drawImageEditable(ctx, state.image, containerX, containerY, containerW, containerH, state.isFlipped, transform);
+            else drawPlaceholder(ctx, theme, containerX, containerY, containerW, containerH);
+        }
+    }
+
+    function drawButton(ctx, x, y, w, h, color, text, fontStack, fontSize) {
+        const r = h / 2;
+        ctx.save();
+        ctx.shadowColor = "transparent"; ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x + r, y + r, r, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.arc(x + w - r, y + r, r, Math.PI * 1.5, Math.PI * 0.5);
+        ctx.closePath(); ctx.fill(); ctx.restore();
+        const size = fontSize || 24;
+        ctx.font = `400 ${size}px ${fontStack}`; ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, x + w/2, y + h/2);
+    }
+
+    function drawImageEditable(ctx, img, contX, contY, contW, contH, flipped, transform) {
+        const isSquareCoupon = (contW === 154 && contH === 154);
+        let scaleBase;
+        if (isSquareCoupon) scaleBase = contW / img.width; 
+        else scaleBase = Math.min(contW / img.width, contH / img.height);
+
+        const baseW = img.width * scaleBase; const baseH = img.height * scaleBase;
+        const finalW = baseW * transform.scale; const finalH = baseH * transform.scale;
+        const centerX = contX + contW / 2; const centerY = contY + contH / 2;
+        const finalX = centerX - (finalW / 2) + transform.x; const finalY = centerY - (finalH / 2) + transform.y;
+
+        ctx.save();
+        if (isSquareCoupon) { ctx.beginPath(); ctx.rect(contX, contY, contW, contH); ctx.clip(); }
+        ctx.filter = `hue-rotate(${state.filters.hue}deg) brightness(${state.filters.brightness}%) saturate(${state.filters.saturation}%)`;
+        
+        if (flipped) {
+            ctx.translate(finalX + finalW/2, finalY + finalH/2); ctx.scale(-1, 1);
+            ctx.drawImage(img, -finalW/2, -finalH/2, finalW, finalH);
+        } else {
+            ctx.drawImage(img, finalX, finalY, finalW, finalH);
+        }
+        ctx.restore();
+    }
+
+    function drawPlaceholder(ctx, theme, x, y, w, h) {
+        ctx.save();
+        ctx.strokeStyle = theme.text; ctx.globalAlpha = 0.3;
+        ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = theme.text; ctx.font = `12px sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = 0.5;
+        ctx.fillText("4:3 插图", x + w/2, y + h/2);
+        ctx.restore();
+    }
+
+    function downloadOne(id) {
+        const filename = id.replace('c', '').replace('_', 'x') + '.png';
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = document.getElementById(id).toDataURL();
+        link.click();
+    }
+
+    function downloadAll() {
+        canvasIds.forEach((id, i) => setTimeout(() => downloadOne(id), i * 500));
+    }
+</script>
+
+</body>
+</html>
