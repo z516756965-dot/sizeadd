@@ -3,11 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Banner Craft V8.7 - 便捷交互版</title>
-    
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <title>Banner Craft V9.0 - 撤回增强版</title>
     
     <style>
+        @font-face {
+            font-family: 'AlibabaPuHuiTiLocal';
+            src: url('./AlibabaPuHuiTi-2-55-Regular.ttf') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'AlibabaPuHuiTiLocal';
+            src: url('./AlibabaPuHuiTi-2-65-Medium.ttf') format('truetype');
+            font-weight: 500 800;
+            font-style: normal;
+            font-display: swap;
+        }
+
         :root {
             --bg-app: #F5F5F7;
             --bg-panel: #FFFFFF;
@@ -22,7 +36,7 @@
         * { box-sizing: border-box; outline: none; }
         
         body {
-            font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+            font-family: "AlibabaPuHuiTiLocal", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
             background-color: var(--bg-app); margin: 0; padding: 0;
             color: var(--text-dark); height: 100vh; display: flex; overflow: hidden;
         }
@@ -38,7 +52,7 @@
         }
 
         .sidebar-header {
-            padding: 24px 24px 16px 24px; /* 底部padding稍增以容纳提示 */
+            padding: 24px 24px 16px 24px;
             background: rgba(255,255,255,0.95);
             border-bottom: 1px solid transparent;
             flex-shrink: 0;
@@ -47,13 +61,16 @@
         .app-title { font-size: 20px; font-weight: 800; margin: 0; letter-spacing: -0.5px; line-height: 1.2; }
         .status-badge {
             font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px;
-            display: inline-block; background: #E8F5E9; color: #1B5E20; margin-left: 8px; vertical-align: middle;
+            display: inline-block; background: #FFF3E0; color: #E65100; margin-left: 8px; vertical-align: middle;
         }
-        /* V8.7 新增提示文案 */
+        
         .app-hint {
             font-size: 12px; color: var(--text-gray); margin-top: 8px; font-weight: 500;
             background: #F2F2F7; padding: 8px 12px; border-radius: 8px; display: inline-block; width: 100%;
+            display: flex; justify-content: space-between;
         }
+
+        .undo-hint { color: var(--accent-color); font-weight: 600; cursor: pointer; }
 
         .sidebar-content {
             flex: 1; overflow-y: auto; padding: 20px 24px;
@@ -196,19 +213,17 @@
             box-shadow: 0 0 0 4px var(--local-color), 0 20px 25px -5px rgba(0,0,0,0.1);
         }
         
-        /* V8.7 修改：左侧控制区 */
         .side-controls {
             position: absolute; left: -90px; top: 0; bottom: 0;
             width: 80px; display: flex; flex-direction: column;
             justify-content: center; align-items: flex-end; gap: 8px;
-            pointer-events: none; /* 允许点击穿透空白处 */
+            pointer-events: none;
         }
         .dim-val { font-size: 15px; font-weight: 700; color: var(--text-dark); display: block; line-height: 1.1; }
         .dim-unit { font-size: 11px; color: var(--text-gray); font-weight: 500; display: block; margin-bottom: 2px;}
         
-        /* V8.7 便捷下载按钮 */
         .btn-quick-dl {
-            pointer-events: auto; /* 允许点击 */
+            pointer-events: auto;
             width: 36px; height: 36px; border-radius: 50%;
             background: #fff; border: 1px solid var(--border-color);
             color: var(--text-dark); cursor: pointer;
@@ -224,8 +239,11 @@
 
     <aside class="sidebar">
         <div class="sidebar-header">
-            <h1 class="app-title">Banner Craft <span class="status-badge">V8.7</span></h1>
-            <div class="app-hint">💡 提示：点击右侧 Banner 可单独编辑文案与插图</div>
+            <h1 class="app-title">Banner Craft <span class="status-badge">V9.0 Undo</span></h1>
+            <div class="app-hint">
+                <span>💡 1倍尺寸导出</span>
+                <span class="undo-hint" onclick="undo()" title="快捷键: Ctrl+Z / Cmd+Z">↺ 撤回</span>
+            </div>
         </div>
 
         <div class="sidebar-content">
@@ -246,22 +264,22 @@
                     <div class="slider-group">
                         <div class="slider-row">
                             <span class="slider-label">缩放</span>
-                            <input type="range" id="zoomSlider" min="0.5" max="2.0" step="0.05" value="1.0">
+                            <input type="range" id="zoomSlider" min="0.5" max="2.0" step="0.05" value="1.0" onmousedown="saveHistory()">
                             <span id="zoomValue" class="slider-val">1.0x</span>
                         </div>
                         <div class="slider-row">
                             <span class="slider-label">亮度</span>
-                            <input type="range" id="brightSlider" min="50" max="150" value="100" oninput="updateGlobalFilters()">
+                            <input type="range" id="brightSlider" min="50" max="150" value="100" onmousedown="saveHistory()" oninput="updateGlobalFilters()">
                             <span id="brightVal" class="slider-val">100</span>
                         </div>
                         <div class="slider-row">
                             <span class="slider-label">色相</span>
-                            <input type="range" id="hueSlider" min="-180" max="180" value="0" oninput="updateGlobalFilters()">
+                            <input type="range" id="hueSlider" min="-180" max="180" value="0" onmousedown="saveHistory()" oninput="updateGlobalFilters()">
                             <span id="hueVal" class="slider-val">0</span>
                         </div>
                         <div class="slider-row">
                             <span class="slider-label">饱和度</span>
-                            <input type="range" id="satSlider" min="0" max="200" value="100" oninput="updateGlobalFilters()">
+                            <input type="range" id="satSlider" min="0" max="200" value="100" onmousedown="saveHistory()" oninput="updateGlobalFilters()">
                             <span id="satVal" class="slider-val">100</span>
                         </div>
                     </div>
@@ -309,15 +327,15 @@
                         
                         <div class="input-item">
                             <label>独立标题</label>
-                            <input type="text" class="styled-input" id="localTitle" placeholder="继承全局...">
+                            <input type="text" class="styled-input" id="localTitle" placeholder="继承全局..." onfocus="saveHistory()">
                         </div>
                         <div class="input-item">
                             <label>独立副标</label>
-                            <input type="text" class="styled-input" id="localSub" placeholder="继承全局...">
+                            <input type="text" class="styled-input" id="localSub" placeholder="继承全局..." onfocus="saveHistory()">
                         </div>
                         <div class="input-item">
                             <label>独立按钮</label>
-                            <input type="text" class="styled-input" id="localBtn" placeholder="继承全局...">
+                            <input type="text" class="styled-input" id="localBtn" placeholder="继承全局..." onfocus="saveHistory()">
                         </div>
                     </div>
                 </div>
@@ -326,15 +344,15 @@
                     <div class="control-card">
                         <div class="input-item">
                             <label>主标题</label>
-                            <input type="text" class="styled-input" id="titleInput" value="我是个最多10字主标题">
+                            <input type="text" class="styled-input" id="titleInput" value="我是个最多10字主标题" onfocus="saveHistory()">
                         </div>
                         <div class="input-item">
                             <label>副标题</label>
-                            <input type="text" class="styled-input" id="subInput" value="我是副标">
+                            <input type="text" class="styled-input" id="subInput" value="我是副标" onfocus="saveHistory()">
                         </div>
                         <div class="input-item">
                             <label>按钮文案</label>
-                            <input type="text" class="styled-input" id="btnTextInput" value="我是按钮">
+                            <input type="text" class="styled-input" id="btnTextInput" value="我是按钮" onfocus="saveHistory()">
                         </div>
                     </div>
                 </div>
@@ -357,7 +375,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c662_140')">
             <div class="side-controls">
-                <span class="dim-val">662</span><span class="dim-unit">x140</span>
+                <span class="dim-val">个人中心页</span><span class="dim-unit">662x140</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c662_140')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c662_140" width="662" height="140"></canvas></div>
@@ -365,7 +383,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c710_140')">
             <div class="side-controls">
-                <span class="dim-val">710</span><span class="dim-unit">x140</span>
+                <span class="dim-val">横通(顶部/中部/底部)banner</span><span class="dim-unit">710x140</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_140')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c710_140" width="710" height="140"></canvas></div>
@@ -373,7 +391,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c710_140_sub')">
             <div class="side-controls">
-                <span class="dim-val">710</span><span class="dim-unit">x140S</span>
+                <span class="dim-val">横通(顶部/中部/底部)banner</span><span class="dim-unit">710x140s</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_140_sub')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c710_140_sub" width="710" height="140"></canvas></div>
@@ -381,7 +399,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c710_186')">
             <div class="side-controls">
-                <span class="dim-val">710</span><span class="dim-unit">x186</span>
+                <span class="dim-val">热门活动-轮播banner</span><span class="dim-unit">710x186</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_186')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c710_186" width="710" height="186"></canvas></div>
@@ -389,7 +407,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c710_186_sub')">
             <div class="side-controls">
-                <span class="dim-val">710</span><span class="dim-unit">x186S</span>
+                <span class="dim-val">热门活动-轮播banner</span><span class="dim-unit">710x186S</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c710_186_sub')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c710_186_sub" width="710" height="186"></canvas></div>
@@ -397,7 +415,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c580_220')">
             <div class="side-controls">
-                <span class="dim-val">580</span><span class="dim-unit">x220</span>
+                <span class="dim-val">家长都爱看</span><span class="dim-unit">580x220</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c580_220')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c580_220" width="580" height="220"></canvas></div>
@@ -405,7 +423,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c670_280')">
             <div class="side-controls">
-                <span class="dim-val">670</span><span class="dim-unit">x280</span>
+                <span class="dim-val">活动中心</span><span class="dim-unit">670x280</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c670_280')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c670_280" width="670" height="280"></canvas></div>
@@ -413,7 +431,7 @@
 
         <div class="canvas-wrapper" onclick="selectCanvas('c319_319')">
             <div class="side-controls">
-                <span class="dim-val">319</span><span class="dim-unit">x319</span>
+                <span class="dim-val">底部广告区</span><span class="dim-unit">319x319</span>
                 <button class="btn-quick-dl" onclick="event.stopPropagation(); downloadOne('c319_319')">⬇</button>
             </div>
             <div class="canvas-container"><canvas id="c319_319" width="319" height="319"></canvas></div>
@@ -424,6 +442,10 @@
     const canvasIds = ['c670_154', 'c662_140', 'c710_140', 'c710_140_sub', 'c710_186', 'c710_186_sub', 'c580_220', 'c670_280', 'c319_319'];
     const defaultTransform = { x: 0, y: 0, scale: 1.0 };
     
+    // === 历史记录栈 ===
+    const undoStack = [];
+    const MAX_HISTORY = 50;
+
     const state = {
         global: {
             title: document.getElementById('titleInput').value,
@@ -446,6 +468,102 @@
         });
     }
     initStates();
+
+    // ============================================
+    // 撤回系统核心 (Undo System)
+    // ============================================
+
+    // 1. 获取当前状态快照 (深拷贝)
+    function getSnapshot() {
+        // 使用 JSON 序列化进行深拷贝，但排除 image 对象 (因为它是引用)
+        const snapshot = JSON.parse(JSON.stringify(state));
+        // 手动补回 Image 对象的引用 (图片资源本身不存入历史，只存引用)
+        snapshot.image = state.image;
+        return snapshot;
+    }
+
+    // 2. 保存历史 (在操作发生前调用)
+    function saveHistory() {
+        if (undoStack.length >= MAX_HISTORY) undoStack.shift(); // 限制步数
+        undoStack.push(getSnapshot());
+        // console.log("State saved. Stack size:", undoStack.length);
+    }
+
+    // 3. 执行撤回
+    function undo() {
+        if (undoStack.length === 0) return;
+        
+        const prevState = undoStack.pop();
+        
+        // 恢复状态
+        state.global = prevState.global;
+        state.bgIndex = prevState.bgIndex;
+        state.image = prevState.image;
+        state.isFlipped = prevState.isFlipped;
+        state.activeCanvasId = prevState.activeCanvasId;
+        state.transforms = prevState.transforms;
+        state.textOverrides = prevState.textOverrides;
+        state.filters = prevState.filters;
+
+        // 同步 UI 控件值
+        syncUIWithState();
+        
+        // 刷新视图
+        updateUI();
+        renderAll();
+        // console.log("Undo performed. Remaining stack:", undoStack.length);
+    }
+
+    // 4. 将 UI 输入框的值同步回撤回后的状态
+    function syncUIWithState() {
+        // 同步全局输入框
+        document.getElementById('titleInput').value = state.global.title;
+        document.getElementById('subInput').value = state.global.sub;
+        document.getElementById('btnTextInput').value = state.global.btnText;
+
+        // 同步滤镜滑块
+        document.getElementById('hueSlider').value = state.filters.hue;
+        document.getElementById('brightSlider').value = state.filters.brightness;
+        document.getElementById('satSlider').value = state.filters.saturation;
+        document.getElementById('hueVal').textContent = state.filters.hue;
+        document.getElementById('brightVal').textContent = state.filters.brightness;
+        document.getElementById('satVal').textContent = state.filters.saturation;
+
+        // 同步选中颜色高亮
+        document.querySelectorAll('.color-dot').forEach((d, i) => {
+            if(i === state.bgIndex) d.classList.add('active');
+            else d.classList.remove('active');
+        });
+
+        // 如果在独立模式，同步独立输入框
+        if (state.activeCanvasId) {
+            const ov = state.textOverrides[state.activeCanvasId];
+            document.getElementById('localTitle').value = ov.title || "";
+            document.getElementById('localSub').value = ov.sub || "";
+            document.getElementById('localBtn').value = ov.btnText || "";
+            
+            const tr = state.transforms[state.activeCanvasId];
+            document.getElementById('zoomSlider').value = tr.scale;
+            document.getElementById('zoomValue').textContent = tr.scale.toFixed(1) + 'x';
+        } else {
+            // 全局缩放
+            if(canvasIds.length > 0) {
+                 const tr = state.transforms[canvasIds[0]];
+                 document.getElementById('zoomSlider').value = tr.scale;
+                 document.getElementById('zoomValue').textContent = tr.scale.toFixed(1) + 'x';
+            }
+        }
+    }
+
+    // 5. 监听键盘事件 (Ctrl+Z / Cmd+Z)
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+            e.preventDefault();
+            undo();
+        }
+    });
+
+    // ============================================
 
     const baseThemes = [
         { stops: ['#e4dfff', '#b1a5f2'], text: '#503bbe', btnColor: '#948df2', subText: '#503bbe' },
@@ -489,6 +607,7 @@
     }
 
     function selectTheme(index, element) {
+        saveHistory(); // 记录颜色变更前
         document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
         element.classList.add('active');
         state.bgIndex = index;
@@ -528,6 +647,7 @@
     }
 
     function resetAllFilters() {
+        saveHistory(); // 记录重置前
         document.getElementById('hueSlider').value = 0;
         document.getElementById('brightSlider').value = 100;
         document.getElementById('satSlider').value = 100;
@@ -535,6 +655,7 @@
     }
 
     document.getElementById('imageInput').addEventListener('change', function(e) {
+        saveHistory(); // 记录换图前
         const file = e.target.files[0];
         if (file) {
             const reader = new FileReader();
@@ -568,6 +689,7 @@
     });
 
     function panImage(dx, dy) {
+        saveHistory(); // 记录移动前
         if (state.activeCanvasId) {
             state.transforms[state.activeCanvasId].x += dx;
             state.transforms[state.activeCanvasId].y += dy;
@@ -582,6 +704,7 @@
     }
 
     function toggleFlip() {
+        saveHistory(); // 记录翻转前
         state.isFlipped = !state.isFlipped;
         renderAll();
     }
@@ -596,19 +719,9 @@
         updateUI();
     }
 
-    function resetCurrentTransform() {
-        if (state.activeCanvasId) {
-            state.transforms[state.activeCanvasId] = { ...defaultTransform };
-            renderCanvas(state.activeCanvasId);
-        } else {
-            canvasIds.forEach(id => state.transforms[id] = { ...defaultTransform });
-            renderAll();
-        }
-        updateUI();
-    }
-
     function revertToGlobalConfig() {
         if (!state.activeCanvasId) return;
+        saveHistory(); // 记录恢复前
         const id = state.activeCanvasId;
         state.textOverrides[id] = { title: null, sub: null, btnText: null };
         state.transforms[id] = { ...defaultTransform };
@@ -681,7 +794,7 @@
         },
         'c710_140_sub': { 
             w: 710, h: 140, type: 'text-sub', 
-            titleSize: 36, subSize: 30, gap: 12, x: 30 
+            titleSize: 36, subSize: 28, gap: 12, x: 30 
         },
         'c710_186': { 
             w: 710, h: 186, type: 'banner', 
@@ -715,6 +828,9 @@
         const h = cfg.h;
         const transform = state.transforms[canvasId];
         
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        
         const ov = state.textOverrides[canvasId];
         const txt = {
             title: ov.title !== null && ov.title !== "" ? ov.title : state.global.title,
@@ -728,7 +844,7 @@
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, w, h);
 
-        const fontStack = '"PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
+        const fontStack = '"AlibabaPuHuiTiLocal", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif';
 
         if (cfg.type === 'coupon') {
             ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, w, h);
@@ -852,9 +968,15 @@
         else scaleBase = Math.min(contW / img.width, contH / img.height);
 
         const baseW = img.width * scaleBase; const baseH = img.height * scaleBase;
-        const finalW = baseW * transform.scale; const finalH = baseH * transform.scale;
-        const centerX = contX + contW / 2; const centerY = contY + contH / 2;
-        const finalX = centerX - (finalW / 2) + transform.x; const finalY = centerY - (finalH / 2) + transform.y;
+        
+        const finalW = Math.round(baseW * transform.scale); 
+        const finalH = Math.round(baseH * transform.scale);
+        
+        const centerX = contX + contW / 2; 
+        const centerY = contY + contH / 2;
+        
+        const finalX = Math.round(centerX - (finalW / 2) + transform.x); 
+        const finalY = Math.round(centerY - (finalH / 2) + transform.y);
 
         ctx.save();
         if (isSquareCoupon) { ctx.beginPath(); ctx.rect(contX, contY, contW, contH); ctx.clip(); }
